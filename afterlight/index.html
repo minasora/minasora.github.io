@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#040a0d">
+<meta name="color-scheme" content="dark">
+<title>余烬 · 夜航漫游</title>
+<style>*{box-sizing:border-box}
+:root{--paper:#ecede5;--light:#edc495;--dim:#b9c6c9;--margin:clamp(22px,3.5vw,66px);--bg:#03090d;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--paper)}
+body,html,main{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+html{height:100dvh}
+body{user-select:none;-webkit-tap-highlight-color:transparent}
+button,select,a{font:inherit;color:inherit;border:0;background:none;padding:0;text-decoration:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:1px solid var(--light);outline-offset:4px}
+button{display:inline-flex;align-items:center;justify-content:center;position:relative}
+svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.55}
+.icons{display:none}
+[hidden]{display:none!important}
+#world{position:relative;isolation:isolate}
+#view{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}
+#view.turning{cursor:grabbing}
+#cut,#chrome{position:absolute;inset:0;pointer-events:none}
+#cut{background:#030709;transition:opacity .21s ease;opacity:0}
+#cut.in{opacity:1;transition-duration:.138s}
+#chrome{display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(to bottom,#00050969,transparent 15%,transparent 80%,#01070891);transition:opacity .47s}
+#chrome>*,.tools{display:flex;align-items:center}
+#chrome>header,#chrome>footer{justify-content:space-between}
+header,footer{padding-left:max(env(safe-area-inset-left),var(--margin));padding-right:max(env(safe-area-inset-right),var(--margin))}
+header{padding-top:max(calc(12px + env(safe-area-inset-top)),4.1vh)}
+footer{padding-bottom:max(calc(13px + env(safe-area-inset-bottom)),4.35vh)}
+#place{display:flex;gap:14px;align-items:center;filter:drop-shadow(0 1px 4px #0007)}
+svg.mark{width:36px;height:36px;stroke-width:1.07;color:var(--light)}
+#place small,#place strong{display:block}
+#place small{font-size:10px;letter-spacing:.17em;color:#d8e3e3ac;margin:0 0 4px}
+#place strong{font-size:15px;font-weight:500;letter-spacing:.24em}
+#place>div{line-height:1.27}
+.tools,.photoTools{gap:clamp(4px,1.09vw,18px)}
+.tools button,.photoTools>*,#helpX,#reveal{width:38px;height:40px;color:#edf0eddf;transition:color .2s,transform .26s}
+.tools button:before,#helpX:before,.photoTools>*:before,#reveal:before{content:"";position:absolute;inset:1px 0;border-radius:50%;opacity:0;background:#a9d4e01f;transition:opacity .2s}
+.tools>*,.photoTools>*,#spots, #stick, #reveal{pointer-events:auto}
+button[aria-pressed=true]{color:var(--light)}
+#tourBtn[aria-pressed=true] svg{fill:currentColor}
+[data-tip]:after{content:attr(data-tip);font-size:11px;font-weight:400;letter-spacing:.5px;white-space:pre;background:#080f14cf;border:1px solid #b0cde120;padding:7px 11px;position:absolute;top:46px;border-radius:4px;color:#e7edee;pointer-events:none;opacity:0;transform:translateY(-4px);transition:.18s .35s}
+#spots{display:flex;gap:clamp(17px,2.6vw,52px);align-items:center}
+#spots button{gap:8px;height:41px;color:#e8f1f1b0;letter-spacing:.108em;font-size:13px;white-space:nowrap;transition:color .3s;text-shadow:0 1px 5px #03070a}
+#spots button i{font:10px ui-monospace,"SFMono-Regular",Consolas,monospace;font-style:normal;letter-spacing:.05em;opacity:.73}
+#spots button:after{content:"";position:absolute;bottom:0;left:0;right:0;height:1px;background:var(--light);transform:scaleX(0);transition:transform .3s}
+#spots button[aria-current=true]{color:var(--light)}
+#spots button[aria-current=true]:after{transform:scaleX(1)}
+.desktop-hint{gap:9px;display:flex;align-items:center;font-size:12px;letter-spacing:.11em;color:#e9efefd0}
+.kbd{font:11px ui-monospace,monospace;padding:4px 6px;border:1px solid #cadada61;border-radius:4px;letter-spacing:1px;color:var(--paper)}
+.mid-rule{height:12px;width:1px;background:#e4ebeb42;margin:0 7px}
+#reveal{opacity:0;position:absolute;right:var(--margin);top:max(calc(12px + env(safe-area-inset-top)),4.1vh);pointer-events:none;transition:opacity .3s}
+#notice{position:absolute;bottom:16%;left:50%;transform:translate(-50%,14px);opacity:0;color:#e3eded;font-size:13px;letter-spacing:1.2px;text-shadow:0 1px 3px #000;pointer-events:none;transition:opacity .3s,transform .3s;max-width:95vw;white-space:nowrap}
+#notice.show{opacity:1;transform:translate(-50%,0)}
+body:is(.quiet,.sleeping,.locked) #chrome,.boot main{opacity:0}
+body:is(.quiet,.sleeping,.locked) #chrome *{pointer-events:none}
+body.quiet #stick,body.locked #stick,body.quiet #notice{opacity:0;pointer-events:none}
+body.quiet:not(.locked) #reveal{pointer-events:auto}
+body.quiet #view,body.sleeping #view{cursor:none}
+#dot{position:absolute;top:50%;left:50%;width:4px;height:4px;background:#f6eddad4;border-radius:50%;box-shadow:0 0 2px #102023;transform:translate(-50%,-50%);opacity:0;pointer-events:none}
+body.locked:not(.quiet) #dot{opacity:1}
+#loader,#help,#poster{position:fixed;inset:0;display:grid;place-items:center}
+#loader{z-index:8;background:#02070b;transition:opacity .87s ease}
+#loader.done{opacity:0;pointer-events:none}
+.loadframe{position:absolute;inset:-13%;background-position:center;background-repeat:no-repeat;background-size:cover;filter:blur(44px);opacity:.345}
+.loadbox{display:grid;justify-items:center;gap:24px;position:relative;font-size:13px;color:#d5dddd;letter-spacing:.25em;text-align:center}
+.loadbox svg{width:53px;height:53px;animation:breathe 1.9s ease-in-out infinite}
+.track{height:1px;width:149px;background:#c8e4e32a;overflow:hidden}
+.track i{background:var(--light);display:block;height:1px;transform-origin:left;transform:scaleX(.06);transition:transform .44s}
+#posterFallback{border:1px solid #658180;border-radius:5px;padding:11px 20px;letter-spacing:1px}
+@keyframes breathe{0%,100%{opacity:.4}50%{opacity:1}}
+.layer{background:#0107096e;backdrop-filter:blur(19px);z-index:9}
+#poster{background:#010405f7;z-index:10}
+#poster img{position:absolute;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;display:block;cursor:zoom-in;touch-action:pinch-zoom}
+#poster.zoom{display:block;overflow:auto;overscroll-behavior:contain}
+#poster.zoom img{position:relative;margin:0 auto;max-height:none;max-width:none;width:max(100vw,88vh,1055px);cursor:zoom-out;touch-action:pan-x pan-y pinch-zoom}
+.photoTools{position:fixed;top:max(calc(env(safe-area-inset-top) + 12px),4.1vh);right:var(--margin);display:flex}
+.photoTools>*{display:grid;place-items:center;position:relative;background:#02090c73;border-radius:50%}
+#help section{position:relative;max-width:94vw;max-height:95dvh;overflow:auto;width:478px;padding:30px 36px 28px;background:linear-gradient(145deg,#112026f5,#081215f6);border:1px solid #ceeeff22;border-radius:14px;box-shadow:0 32px 113px #0104085c}
+.topline,.quality{display:flex;align-items:center}
+.topline{margin-bottom:26px}
+.topline h1{font-size:18px;font-weight:500;letter-spacing:.184em;margin:0 0 0 15px}
+.topline #helpX{margin-left:auto;margin-right:-9px}
+.kb-table{display:grid;grid-template-columns:1fr 1fr;gap:15px 31px;font-size:13px}
+.kb-table p{display:flex;justify-content:space-between;margin:0;gap:16px;align-items:center}
+.kb-table span{color:var(--light);font-size:12px;font-family:ui-monospace,monospace}
+.touch-help{display:none;font-size:13px;line-height:1.85}
+.quality{margin-top:21px;border-top:1px solid #e2ebe92e;padding:18px 0 6px;justify-content:space-between;font-size:13px}
+#preset{background:#051014;color:#e3eded;border:1px solid #dbedec47;border-radius:4px;padding:6px 14px;font-size:13px}
+.note{margin:14px 0 19px;font-size:12px;line-height:1.82;color:#b5c4c7}
+#resume{width:100%;border:1px solid #e6c9a691;color:#f6d4af;height:43px;letter-spacing:2px;background:#fcd8af0c;border-radius:6px;font-size:14px;transition:background .2s}
+#stick{display:none}
+@media(hover:hover){
+ .tools button:hover,#helpX:hover,#spots button:hover,.photoTools>*:hover{color:var(--light)}
+ .tools button:hover:before,#helpX:hover:before,.photoTools>*:hover:before,#reveal:hover:before{opacity:1}
+ body.quiet #reveal:hover,[data-tip]:hover:after{opacity:1;transform:none}
+ #resume:hover{background:#fcd8af1c}
+}
+@media(max-width:925px){.desktop-hint{display:none}footer{justify-content:center!important}#spots{gap:4vw}}
+@media(pointer:coarse),(max-width:640px){
+ :root{--margin:16px}
+ #stick{display:grid;place-items:center;position:absolute;left:calc(max(18px,env(safe-area-inset-left)) + 3.8vw);bottom:calc(max(75px,env(safe-area-inset-bottom) + 60px) + 3.5vh);width:93px;height:93px;border-radius:50%;touch-action:none;border:1px solid #deffff4d;background:#07121524;backdrop-filter:blur(2px);opacity:.78;transition:opacity .29s}
+ #stick span{display:block;width:35px;height:35px;border-radius:50%;border:1px solid #fff9;background:#eef5ef26;transition:transform .22s}
+ #stick.pushed span{transition:none}
+ .sleeping #stick:not(.pushed){opacity:.27}
+ #place{gap:8px}
+ #place .mark{width:27px;height:27px}
+ #place small{display:none}
+ #place strong{font-size:13px}
+ #chrome>footer{justify-content:center}
+ #spots{width:min(100%,502px);justify-content:space-between;gap:0}
+ #spots button{height:44px;padding-inline:6px;font-size:13px}
+ #spots button i,.kb-table,.desktop-hint{display:none}
+ .touch-help{display:block}
+ #help section{padding:22px}
+ .tools{gap:1px}.tools button{width:clamp(35px,10vw,43px)}
+ svg{width:19px;height:19px}
+ #notice{bottom:24%;font-size:11px}
+}
+@media(max-width:364px){#where{letter-spacing:0!important}#place svg{display:none}#spots button{font-size:12px;padding-inline:5px}}
+@media(max-height:540px){header{padding-top:7px}footer{padding-bottom:6px}#stick{width:79px;height:79px;bottom:69px}#notice{bottom:18%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+#loader{background:#010508;overflow:hidden;transition:opacity 1.08s ease}
+#loader .focusFrame{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#loader .loadframe{opacity:.27;filter:blur(52px);background-position:50% 49%}
+#loader .loadbox{position:absolute;inset:auto 0 0;display:flex;justify-content:center;align-items:center;gap:1.75rem;min-height:23dvh;align-items:flex-end;padding:6dvh max(4vw,16px) max(4.85dvh,env(safe-area-inset-bottom,0px) + 18px);background:linear-gradient(transparent,#0205080a 17%,#010304cf 100%);font-size:14px;color:#edf0ed;letter-spacing:.17em}
+#loader .statusrow,#loader .loadlinks{display:flex;align-items:center;gap:14px;min-height:32px}
+#loader .loadlinks:has(> [hidden]:first-child + [hidden] + [hidden]){display:none}
+#loader .statusrow svg{width:28px;height:28px;flex-shrink:0}
+#loader .track{width:clamp(80px,14.5vw,210px);background:#edebe440}
+#loader .track i{transition:transform .32s linear}
+#loader .loadlinks>*{font-size:14px;letter-spacing:.12em;line-height:1.6;color:var(--light);background:transparent;padding:4px 0;border:0;border-bottom:1px solid #e8c69866;border-radius:0}
+#loader.failed .statusrow{letter-spacing:.08em}
+@media(max-width:680px){#loader .loadbox{flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding-bottom:max(3dvh,env(safe-area-inset-bottom,0px) + 12px)}
+ #loader .statusrow{gap:12px}#loader .track{width:98px}
+ #loader .loadlinks{min-height:29px}}
+@media(prefers-reduced-motion:reduce){#loader{transition:none}}
+</style>
+<link rel="canonical" href="https://minasora.github.io/afterlight/">
+<link rel="preload" as="image" href="dusk-1ofuypd.webp" fetchpriority="high">
+<link rel="icon" href="meteor.svg" type="image/svg+xml">
+<meta name="description" content="夜雨中停靠的飞船，石碑上未尽的烟和一枚旧表。步行穿过草场，沿舷梯走进舱门。">
+<meta property="og:title" content="余烬 · 夜航">
+<meta property="og:image" content="https://minasora.github.io/afterlight/poster.png">
+</head>
+<body class="boot">
+<svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-marker" viewBox="0 0 32 32"><path d="M1.5 23.4 29.8 8.1M9.4 20.7l16.2-6.2M28.6 17a12 12 0 0 1-21 7.3M3.5 16.2A12.5 12.5 0 0 1 23.4 6.1"/><circle cx="8" cy="20" r="1.7" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.4"/></symbol>
+<symbol id="i-audio" viewBox="0 0 24 24"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10m4.5-7v4"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 10v4m4.5-7v10M12 5v14m4.5-10 5 6m-5 0 5-6"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.9 9a3.13 3.13 0 1 1 5.42 2.13C13.2 12.16 12 12.36 12 14.1M12 17v-.25"/></symbol>
+<symbol id="i-screen" viewBox="0 0 24 24"><path d="M3.4 9V3.4H9M15 3.4h5.6V9m0 6v5.6H15m-6 0H3.4V15"/></symbol>
+<symbol id="i-return" viewBox="0 0 24 24"><path d="M3 7.8h11a6.1 6.1 0 0 1 0 12.2H9M8 2.8l-5 5 5 5"/></symbol>
+<symbol id="i-quiet" viewBox="0 0 24 24"><path d="M2 12s3.45-6.9 10-6.9c6.53 0 10 6.9 10 6.9s-3.47 6.9-10 6.9C5.45 18.9 2 12 2 12Z"/><circle cx="12" cy="12" r="3.3"/></symbol>
+<symbol id="i-off" viewBox="0 0 24 24"><path d="M3.4 3.4 20.6 20.6M8 5.9a12.2 12.2 0 0 1 4-.8c6.53 0 10 6.9 10 6.9a17.1 17.1 0 0 1-3.4 4.1M5.3 7.1A18.5 18.5 0 0 0 2 12s3.45 6.9 10 6.9c1.5 0 2.9-.3 4.1-.8"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24"><rect x="4.7" y="2.7" width="14.6" height="18.6" rx="1.5"/><path d="m5.2 17 4.3-5 2.8 2.9 3.3-4 3.2 3.5"/><circle cx="10.1" cy="8" r="1.4"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M5.5 5.5 18.5 18.5m0-13-13 13"/></symbol>
+<symbol id="i-focus" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5 5M7 10h6m-3-3v6"/></symbol>
+</defs></svg>
+<main id="world" aria-label="夜间草原三维漫游">
+<canvas id="view" tabindex="0" aria-label="按住拖动环视，用 W A S D 行走"></canvas>
+<div id="cut"></div>
+<div id="dot"></div>
+<div id="chrome">
+  <header>
+    <div id="place" aria-live="polite"><svg class="mark"><use href="#i-marker"/></svg><div><small id="mode">自由行走</small><strong id="where">碑前</strong></div></div>
+    <div class="tools">
+      <button id="posterBtn" data-tip="无字海报  P" title="无字海报 (P)" aria-label="查看无字海报"><svg><use href="#i-photo"/></svg></button>
+      <button id="tourBtn" data-tip="自动走进飞船  T" title="自动走进飞船 (T)" aria-label="自动走进飞船" aria-pressed="false"><svg><use href="#i-play"/></svg></button>
+      <button id="audioBtn" data-tip="环境声  M" title="环境声 (M)" aria-label="开启环境声" aria-pressed="false"><svg><use href="#i-mute"/></svg></button>
+      <button id="quiet" data-tip="隐藏界面  H" title="隐藏界面 (H)" aria-label="隐藏界面"><svg><use href="#i-off"/></svg></button>
+      <button id="full" data-tip="全屏  F" title="全屏 (F)" aria-label="全屏"><svg><use href="#i-screen"/></svg></button>
+      <button id="helpBtn" data-tip="操作  ?" title="操作 (?)" aria-label="操作说明"><svg><use href="#i-help"/></svg></button>
+    </div>
+  </header>
+  <footer>
+    <nav aria-label="切换视角" id="spots">
+      <button data-spot="1" title="回到封面视角 (1 / R)" aria-current="true"><i>01</i>碑前</button>
+      <button data-spot="2" title="察看手表和烟头 (2)"><i>02</i>遗物</button>
+      <button data-spot="3" title="从左翼看飞船 (3)"><i>03</i>左翼</button>
+      <button data-spot="4" title="从舷梯前登船 (4)"><i>04</i>舷梯</button>
+      <button data-spot="5" title="走进气闸舱 (5)"><i>05</i>舱内</button>
+      <button data-spot="6" title="看流星 (6)"><i>06</i>夜空</button>
+    </nav>
+    <div class="desktop-hint"><span class="kbd">W A S D</span>行走<span class="mid-rule"></span>拖动环视<span class="mid-rule"></span><span class="kbd">R</span>返回</div>
+  </footer>
+</div>
+<div id="stick" aria-label="拖动摇杆行走"><span></span></div>
+<button id="reveal" aria-label="显示界面" title="显示界面 (H)"><svg><use href="#i-quiet"/></svg></button>
+<div id="notice" role="status"></div>
+</main>
+<div id="help" class="layer" hidden>
+<section role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="topline"><svg class="mark"><use href="#i-marker"/></svg><h1 id="helpTitle">漫游操作</h1><button id="helpX" aria-label="关闭说明"><svg><use href="#i-x"/></svg></button></div>
+  <div class="kb-table">
+   <p>前后左右<span>W A S D</span></p><p>环视<span>按住拖动</span></p>
+   <p>向前或后退<span>↑ ↓</span></p><p>左右转身<span>← →</span></p>
+   <p>加快脚步<span>Shift</span></p><p>蹲下或起身<span>C</span></p>
+   <p>锁定鼠标<span>双击 / L</span></p><p>松开鼠标<span>Esc</span></p>
+   <p>拉近或拉远<span>滚轮</span></p><p>快速切换视角<span>1 — 6</span></p>
+   <p>自动走进飞船<span>T</span></p><p>回到碑前<span>R</span></p>
+   <p>无字海报<span>P</span></p><p>隐藏或显示界面<span>H</span></p>
+   <p>环境声<span>M</span></p><p>全屏<span>F</span></p>
+  </div>
+  <div class="touch-help">
+    <p>左下角摇杆控制行走，拖动画面环视。双指捏合可调整视野。</p>
+    <p>轻触底部地点切换视角。点右上角的三角形自动登船，随时可用摇杆接手。</p>
+    <p>隐藏界面后，轻触画面即可恢复。</p>
+  </div>
+  <div class="quality"><label for="preset">渲染精度</label><select id="preset"><option value="-1">自动</option><option value="0">流畅</option><option value="1">均衡</option><option value="2">精细</option><option value="3">高分辨率</option></select></div>
+  <p class="note">从石碑右边绕行，沿草地走向暖光。到达舷梯底端后，正对舱门向前走就能登船。</p>
+  <button id="resume">继续漫游</button>
+</section>
+</div>
+<div id="poster" class="layer" hidden>
+  <img src="dusk-1ofuypd.webp" alt="夜空中一颗流星划过，飞船在草地上打开了舱门。石碑上是一支未燃尽的烟和一块旧表。" id="printImage" draggable="false">
+  <div class="photoTools"><a id="download" href="poster.png" title="保存原图" download="无字海报.png" aria-label="保存海报图片"><svg><use href="#i-save"/></svg></a><button id="posterX" title="返回漫游" aria-label="返回漫游"><svg><use href="#i-x"/></svg></button></div>
+</div>
+<div id="loader"><div class="loadframe" style="background-image:url(dusk-1ofuypd.webp)"></div><img class="focusFrame" alt="" aria-hidden="true" src="dusk-1ofuypd.webp" fetchpriority="high"><div class="loadbox"><div class="statusrow"><svg class="mark"><use href="#i-marker"/></svg><span id="loadTitle" role="status">正在进入草地</span><div class="track"><i id="progress"></i></div></div><div class="loadlinks"><button id="posterFallback" hidden>无字海报</button><a id="fastPrint" href="poster.png">查看原画</a><button id="retry" hidden>重新加载</button></div></div></div>
+<script>// Stream same-origin bundles. The poster remains usable while scene data arrive.
+;(async()=>{
+  const m={"meta":{"meshes":[{"name":"ground","vertices":17712,"triangles":28044,"bounds":[[-11.571717262268066,0.7357308268547058,-0.14415602385997772],[11.176267623901367,22.969541549682617,0.6265037059783936]],"uv":false},{"name":"mountains","vertices":36864,"triangles":18432,"bounds":[[-205,-205,-8],[205,205,32.40995407104492]],"uv":false},{"name":"relics","vertices":62036,"triangles":59200,"bounds":[[-0.3006879985332489,0.6530572772026062,0.9511985182762146],[0.0836995542049408,1.017467737197876,1.105794072151184]],"uv":true},{"name":"seconds","vertices":32,"triangles":28,"bounds":[[0.023722568526864052,0.7790132761001587,1.0722124576568604],[0.025791136547923088,0.7878727912902832,1.0771763324737549]],"uv":false},{"name":"ship","vertices":714697,"triangles":751102,"bounds":[[-11.742932319641113,14.749456405639648,-0.14887921512126923],[9.515535354614258,37.0694465637207,9.045999526977539]],"uv":false},{"name":"smoke","vertices":3510,"triangles":5568,"bounds":[[-0.42167770862579346,0.7861471772193909,1.05736243724823],[-0.24099023640155792,0.8786938190460205,1.5808095932006836]],"uv":true},{"name":"stone","vertices":53119,"triangles":91279,"bounds":[[-0.3619920015335083,0.6794501543045044,0.48571187257766724],[0.23960033059120178,1.0939514636993408,1.0473864078521729]],"uv":true}],"materials":[{"name":"HZN / Ridge 0","color":[0.019,0.033,0.041],"metal":0,"rough":0.4,"emit":0.48,"coat":0,"style":""},{"name":"HZN / Ridge 1","color":[0.013,0.028,0.043],"metal":0,"rough":0.4,"emit":0.48,"coat":0,"style":""},{"name":"HZN / Ridge 2","color":[0.008,0.021,0.027],"metal":0,"rough":0.4,"emit":0.48,"coat":0,"style":""},{"name":"HZN / Ridge 3","color":[0.005,0.013,0.018],"metal":0,"rough":0.4,"emit":0.48,"coat":0,"style":""},{"name":"05 / Matte tungsten","color":[0.073,0.094,0.108],"metal":0.81,"rough":0.37,"emit":0,"coat":0.1,"style":""},{"name":"03 / Enamel","color":[0.275,0.276,0.242],"metal":0.49,"rough":0.443,"emit":0,"coat":0.113,"style":""},{"name":"02 / Blue steel","color":[0.08,0.107,0.119],"metal":0.714,"rough":0.395,"emit":0,"coat":0.083,"style":""},{"name":"01 / Pearl titanium","color":[0.154,0.178,0.185],"metal":0.633,"rough":0.397,"emit":0,"coat":0.083,"style":""},{"name":"06 / Blue graphite","color":[0.021,0.033,0.049],"metal":0.68,"rough":0.347,"emit":0,"coat":0.09,"style":""},{"name":"09 / Tarnished brass","color":[0.32,0.151,0.058],"metal":0.84,"rough":0.34,"emit":0,"coat":0.09,"style":""},{"name":"12 / Porthole smoked glass","color":[0.027,0.094,0.118],"metal":0.58,"rough":0.15,"emit":0.069,"coat":0.72,"style":""},{"name":"L02 / Seam","color":[0.37,0.569,0.647],"metal":0,"rough":0.4,"emit":0.528,"coat":0,"style":""},{"name":"07 / Neoprene","color":[0.006,0.01,0.014],"metal":0.12,"rough":0.57,"emit":0,"coat":0,"style":""},{"name":"L01 / Arc","color":[0.527,0.79,0.922],"metal":0,"rough":0.4,"emit":3.09,"coat":0,"style":""},{"name":"10 / Ochre enamel","color":[0.59,0.188,0.026],"metal":0.58,"rough":0.3,"emit":0,"coat":0.29,"style":""},{"name":"04 / Edge polish","color":[0.294,0.355,0.389],"metal":0.866,"rough":0.302,"emit":0,"coat":0.128,"style":""},{"name":"11 / Solar glass","color":[0.009,0.039,0.067],"metal":0.57,"rough":0.128,"emit":0.014,"coat":0.66,"style":""},{"name":"L08 / Pilot","color":[1,0.228,0.035],"metal":0,"rough":0.4,"emit":2.9,"coat":0,"style":""},{"name":"L06 / Port","color":[1,0.036,0.008],"metal":0,"rough":0.4,"emit":12,"coat":0,"style":""},{"name":"08 / Voids","color":[0.0023,0.0044,0.0064],"metal":0.08,"rough":0.69,"emit":0,"coat":0,"style":""},{"name":"18 / Etched aluminium","color":[0.206,0.227,0.203],"metal":0.69,"rough":0.413,"emit":0,"coat":0.036,"style":""},{"name":"19 / Cobalt panel","color":[0.081,0.118,0.137],"metal":0.509,"rough":0.465,"emit":0,"coat":0.029,"style":""},{"name":"15 / Aged stencil","color":[0.519,0.457,0.293],"metal":0.346,"rough":0.483,"emit":0,"coat":0.06,"style":""},{"name":"L04 / Tungsten","color":[1,0.339,0.048],"metal":0,"rough":0.4,"emit":6.9,"coat":0,"style":""},{"name":"17 / Safety paint","color":[0.61,0.135,0.023],"metal":0.24,"rough":0.365,"emit":0,"coat":0.25,"style":""},{"name":"L03 / Flood","color":[0.873,0.971,1],"metal":0,"rough":0.4,"emit":7.415,"coat":0,"style":""},{"name":"L07 / Starboard","color":[0.025,1,0.53],"metal":0,"rough":0.4,"emit":8,"coat":0,"style":""},{"name":"L05 / Cabin","color":[1,0.51,0.17],"metal":0,"rough":0.4,"emit":3.16,"coat":0,"style":""},{"name":"14 / Cabin lining","color":[0.398,0.302,0.205],"metal":0.23,"rough":0.47,"emit":0,"coat":0,"style":""},{"name":"13 / Deck plates","color":[0.067,0.059,0.051],"metal":0.321,"rough":0.646,"emit":0,"coat":0,"style":""},{"name":"L11 / Armed","color":[1,0.051,0.003],"metal":0,"rough":0.4,"emit":1.747,"coat":0,"style":""},{"name":"L10 / Night strip","color":[1,0.39,0.103],"metal":0,"rough":0.4,"emit":0.95,"coat":0,"style":""},{"name":"L09 / Night instruments","color":[0.147,0.514,0.598],"metal":0,"rough":0.4,"emit":0.985,"coat":0,"style":""},{"name":"M01 / Lichen granite","color":[0.212,0.202,0.169],"metal":0.056,"rough":0.69,"emit":0,"coat":0,"style":"granite"},{"name":"M02 / Lichen","color":[0.118,0.112,0.04],"metal":0,"rough":0.84,"emit":0,"coat":0,"style":""},{"name":"M03 / Lichen","color":[0.233,0.239,0.083],"metal":0,"rough":0.84,"emit":0,"coat":0,"style":""},{"name":"M04 / Lichen","color":[0.073,0.089,0.03],"metal":0,"rough":0.84,"emit":0,"coat":0,"style":""},{"name":"M05 / Lichen","color":[0.334,0.333,0.176],"metal":0,"rough":0.84,"emit":0,"coat":0,"style":""},{"name":"M07 / Surface water","color":[0.137,0.151,0.135],"metal":0.437,"rough":0.116,"emit":0,"coat":0.564,"style":"droplet"},{"name":"W03 / Steel","color":[0.592,0.57,0.487],"metal":0.911,"rough":0.212,"emit":0,"coat":0.3,"style":""},{"name":"W01 / Oxidised case","color":[0.433,0.218,0.078],"metal":0.886,"rough":0.282,"emit":0,"coat":0.13,"style":""},{"name":"W02 / Worn gold","color":[0.691,0.414,0.17],"metal":0.948,"rough":0.214,"emit":0,"coat":0.23,"style":""},{"name":"W04 / Blued steel","color":[0.016,0.036,0.056],"metal":0.82,"rough":0.223,"emit":0,"coat":0.24,"style":""},{"name":"W10 / Crazed enamel","color":[0.735,0.59,0.409],"metal":0.132,"rough":0.407,"emit":0,"coat":0.194,"style":"dial"},{"name":"W11 / Seconds well","color":[0.439,0.269,0.111],"metal":0.546,"rough":0.363,"emit":0,"coat":0,"style":""},{"name":"W08 / Vermilion","color":[0.383,0.032,0.011],"metal":0.485,"rough":0.26,"emit":0,"coat":0.19,"style":""},{"name":"W09 / Radium paint","color":[0.721,0.569,0.281],"metal":0.274,"rough":0.433,"emit":0.106,"coat":0.046,"style":""},{"name":"W05 / Cordovan","color":[0.065,0.029,0.014],"metal":0.077,"rough":0.552,"emit":0,"coat":0.129,"style":""},{"name":"W07 / Burnished edge","color":[0.042,0.016,0.011],"metal":0.091,"rough":0.396,"emit":0,"coat":0.17,"style":""},{"name":"W06 / Saddle stitching","color":[0.391,0.238,0.107],"metal":0.051,"rough":0.669,"emit":0,"coat":0,"style":""},{"name":"C03 / Burnt edge","color":[0.067,0.022,0.007],"metal":0,"rough":0.82,"emit":0,"coat":0,"style":""},{"name":"C08 / Toasted paper","color":[0.283,0.116,0.024],"metal":0.01,"rough":0.765,"emit":0,"coat":0,"style":""},{"name":"C01 / Flax paper","color":[0.664,0.612,0.493],"metal":0.012,"rough":0.708,"emit":0,"coat":0,"style":""},{"name":"C02 / Cork","color":[0.494,0.214,0.051],"metal":0.014,"rough":0.537,"emit":0,"coat":0,"style":""},{"name":"C04 / Cinder","color":[0.039,0.024,0.015],"metal":0.12,"rough":0.821,"emit":0,"coat":0,"style":""},{"name":"C05 / Ash","color":[0.308,0.293,0.269],"metal":0.049,"rough":0.853,"emit":0,"coat":0,"style":""},{"name":"C06 / Ember","color":[1,0.065,0.005],"metal":0,"rough":0.4,"emit":5.2,"coat":0,"style":""},{"name":"C07 / Coal","color":[1,0.23,0.011],"metal":0,"rough":0.4,"emit":14.6,"coat":0,"style":""},{"name":"C09 / Blue smoke","color":[0.623,0.725,0.786],"metal":0,"rough":0.4,"emit":0.081,"coat":0,"style":""},{"name":"G30 / Shale","color":[0.043,0.041,0.028],"metal":0.079,"rough":0.496,"emit":0,"coat":0.14,"style":""},{"name":"G31 / Shale","color":[0.089,0.102,0.103],"metal":0.079,"rough":0.496,"emit":0,"coat":0.14,"style":""},{"name":"G32 / Shale","color":[0.147,0.121,0.092],"metal":0.079,"rough":0.496,"emit":0,"coat":0.14,"style":""}],"pose":{"eye":[0,0,1.283],"fov":74.5,"pitch":0.05724679946541401,"rise":0.586,"shipXYZ":[0.976,25.65,0],"yaw":0.4939281783143953,"stone":[0.972369909286499,0.23344537615776062,0,-0.061000000685453415,-0.23344537615776062,0.972369909286499,0,0.8870000243186951,0,0,1,0.5860000252723694,0,0,0,1],"watch":[0.9432226419448853,-0.28590503334999084,0.16908374428749084,0.01884627342224121,0.3321610987186432,0.811871349811554,-0.4801393449306488,0.8040688633918762,0,0.5090413689613342,0.8607420325279236,1.0744999647140503,0,0,0,1],"cig":[-0.28736090660095215,0.7926871180534363,1.051476001739502],"meteor":[[-111.59428405761719,357.5664978027344,193.874755859375],[166.5999755859375,352.4750671386719,282.7160949707031]]},"length":16327517},"scans":["rock","relief","lichen","patina","belt","hide","hull","score","worn"],"pieces":[{"file":"frame-0-4yvzuv.bin","size":900997},{"file":"frame-1-19iyj9o.bin","size":900998},{"file":"frame-2-cpcwp.bin","size":900997},{"file":"frame-3-10iuqg.bin","size":900998}],"script":"voyage-smi7nq.js","shared":[{"file":"surface-a0-16g6mii.bin","size":808853,"header":[{"key":"lut","type":"image/png","size":58357},{"key":"sky","type":"image/webp","size":258482},{"key":"squall","type":"image/webp","size":83232},{"key":"dial","type":"image/webp","size":320140},{"key":"glyphs","type":"image/webp","size":29540},{"key":"patina","type":"image/webp","size":53458},{"key":"score","type":"image/webp","size":5644}]}],"ultra":[{"file":"surface-x0-vpzold.bin","size":1125550,"header":[{"key":"rock","type":"image/webp","size":1125550}]},{"file":"surface-x1-1kqdlzx.bin","size":1159610,"header":[{"key":"relief","type":"image/webp","size":206658},{"key":"lichen","type":"image/webp","size":952952}]},{"file":"surface-x2-1vu3ooh.bin","size":936970,"header":[{"key":"belt","type":"image/webp","size":147736},{"key":"hide","type":"image/webp","size":134108},{"key":"hull","type":"image/webp","size":438614},{"key":"worn","type":"image/webp","size":216512}]}],"light":[{"file":"surface-l0-yqv7cr.bin","size":821836,"header":[{"key":"rock","type":"image/webp","size":267182},{"key":"relief","type":"image/webp","size":54500},{"key":"lichen","type":"image/webp","size":296078},{"key":"belt","type":"image/webp","size":60740},{"key":"hide","type":"image/webp","size":69906},{"key":"hull","type":"image/webp","size":43386},{"key":"worn","type":"image/webp","size":30044}]}]}
+  const $=s=>document.querySelector(s),label=$('#loadTitle'),bar=$('#progress')
+  const retry=$('#retry'),still=$('#fastPrint'),loader=$('#loader')
+  const say=s=>{label.textContent=s}
+  function problem(s,allowRetry){
+    say(s)
+    $('.track').hidden=true
+    loader.classList.add('failed')
+    retry.hidden=!allowRetry
+    retry.onclick=()=>location.reload()
+    still.hidden=false
+  }
+  const low=matchMedia('(pointer:coarse)').matches||innerWidth<740||navigator.connection?.saveData
+  const textures=m.shared.concat(low?m.light:m.ultra)
+  const list=m.pieces.concat(textures),bytes=new Array(list.length).fill(0)
+  const total=list.reduce((n,f)=>n+f.size,0)
+  if(!window.WebGL2RenderingContext){
+    problem('当前浏览器不支持 WebGL 2',false)
+    return
+  }
+  const data={online:true,meta:m.meta,scans:m.scans}
+  const frame=[]
+  function progress(){
+     const f=bytes.reduce((n,b)=>n+b,0)/total
+     bar.style.transform='scaleX('+(.032+.742*f)+')'
+     if(f>.974)say('正在点亮舱门')
+     else if(f>.369)say('正在加载飞船')
+  }
+  let cancelled=false
+  async function obtain(item,index){
+     for(let attempt=0;attempt<3&&!cancelled;attempt++){
+        let clock,guard=new AbortController()
+        const renew=()=>{clearTimeout(clock);clock=setTimeout(()=>guard.abort(),30000)}
+        try{
+           renew()
+           const res=await fetch(item.file,{signal:guard.signal,cache:attempt?'reload':'default'})
+           if(!res.ok)throw Error('HTTP '+res.status)
+           let b
+           if(res.body?.getReader){
+              const reader=res.body.getReader()
+              b=new Uint8Array(item.size)
+              let offset=0
+              for(;;){
+                 let r=await reader.read()
+                 if(r.done)break
+                 renew()
+                 b.set(r.value,offset)
+                 bytes[index]=offset+=r.value.length
+                 progress()
+              }
+              if(offset!==item.size)throw Error('Incomplete file')
+           }else{
+              b=new Uint8Array(await res.arrayBuffer())
+              if(b.length!==item.size)throw Error('Incomplete file')
+              bytes[index]=b.length;progress()
+           }
+           if(item.header){
+              let offset=0
+              for(let {key,size,type} of item.header){
+                 data[key]=URL.createObjectURL(new Blob([b.subarray(offset,offset+size)],{type}))
+                 offset+=size
+              }
+           }else frame[index]=b
+           return
+        }catch(err){
+           if(attempt===2)throw err
+           await new Promise(r=>setTimeout(r,610*(1+attempt)))
+        }finally{clearTimeout(clock)}
+     }
+  }
+  try{
+     const bundle=document.createElement('link')
+     bundle.rel='preload';bundle.as='script';bundle.href=m.script;document.head.append(bundle)
+     let index=0
+     async function stream(){while(index<list.length&&!cancelled){const j=index++;await obtain(list[j],j)}}
+     await Promise.all(Array.from({length:5},stream))
+     const merged=new Uint8Array(m.pieces.reduce((n,c)=>n+c.size,0))
+     let at=0
+     for(const part of frame){merged.set(part,at);at+=part.length}
+     frame.length=0
+     data.mesh=merged;window.DATA=data
+     const app=document.createElement('script')
+     app.src=m.script
+     app.onerror=()=>problem('漫游加载中断',true)
+     app.onload=()=>{still.hidden=true}
+     document.head.append(app)
+  }catch(e){
+     cancelled=true
+     problem('网络中断，可以先看原画',true)
+  }
+})()
+</script>
+<!--
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+fflate v0.8.2
+MIT License
+
+Copyright (c) 2023 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</body></html>
